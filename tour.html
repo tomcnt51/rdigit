@@ -11,19 +11,36 @@ function flash(s){comma.textContent='.';setTimeout(()=>comma.textContent=',',s*1
 function press(k){if(k==='AC'){location.reload();return}
  if(!/^\d$/.test(k))return;sec=k;state='wait';const s=steps[0];
  if(s.ind)flash(1);setTimeout(()=>state='armed',s.ind?1000:0)}
-function add(s,ev){const z=$('zero');if(z)z.remove();const sp=document.createElement('span');sp.className='dg';sp.textContent=sec;disp.append(sp);const x={s:sp,f:null};
+function add(s,ev){
+ const z=$('zero');if(z)z.remove();
+ const sp=document.createElement('span');sp.className='dg';sp.textContent=sec;disp.append(sp);
+ const x={s:sp,f:null};
  if(s.appear==='slide')sp.classList.add('slide');
- if(s.appear==='touch'){sp.style.opacity=0;const f=document.createElement('span');f.className='fl';f.textContent=sec;f.style.left=(ev.clientX-25)+'px';f.style.top=(ev.clientY-40)+'px';document.body.append(f);x.f=f}
+ if(s.appear==='touch'){
+  sp.style.visibility='hidden';
+  const f=document.createElement('span');f.className='fl';f.textContent=sec;document.body.append(f);
+  const w=f.offsetWidth,h=f.offsetHeight;
+  f.style.left=Math.max(0,Math.min(innerWidth-w,ev.clientX-w/2))+'px';
+  f.style.top=Math.max(0,Math.min(innerHeight-h,ev.clientY-h/2))+'px';
+  x.f=f}
  digs.push(x)}
-function fall(){const H=innerHeight;digs.forEach((x,i)=>{const el=x.f||x.s,r=el.getBoundingClientRect();el.style.transition='transform .8s cubic-bezier(.55,0,1,.45)';el.style.transform='translateY('+(H-r.bottom-8)+'px) rotate('+((i%2?1:-1)*(5+i*3))+'deg)'});fallen=true}
-function rise(){digs.forEach((x,i)=>{const el=x.f||x.s;el.style.transition='transform .9s ease-out '+(i*.12)+'s';el.style.transform='none'});fallen=false}
-function settle(){digs.filter(x=>x.f).forEach(x=>{const r=x.s.getBoundingClientRect(),f=x.f;f.style.transition='all .7s ease';f.style.left=r.left+'px';f.style.top=r.top+'px';setTimeout(()=>{x.s.style.opacity=1;f.remove()},720);x.f=null})}
+function fall(){const H=innerHeight;digs.forEach((x,i)=>{const el=x.f||x.s;el.style.transition='none';el.style.transform='none';const r=el.getBoundingClientRect();void el.offsetWidth;el.style.transition='transform .8s cubic-bezier(.55,0,1,.45) '+(i*.05)+'s';el.style.transform='translateY('+(H-r.bottom-8)+'px) rotate('+((i%2?1:-1)*(5+i*3))+'deg)'});fallen=true}
+function rise(){digs.forEach((x,i)=>{if(x.f)return;x.s.style.transition='transform .9s ease-out '+(i*.1)+'s';x.s.style.transform='none'});
+ digs.filter(x=>x.f).forEach(x=>{x.f.style.transition='transform .9s ease-out';x.f.style.transform='none'});fallen=false}
+function settle(){
+ const t=[...digs].reverse().find(x=>x.f);if(!t)return;
+ const r=t.s.getBoundingClientRect(),f=t.f;
+ f.style.transition='all .8s ease';f.style.left=r.left+'px';f.style.top=r.top+'px';
+ const sp=t.s;t.f=null;setTimeout(()=>{sp.style.visibility='visible';f.remove()},820)}
+function fixAll(){digs.filter(x=>x.f).forEach(x=>{const r=x.s.getBoundingClientRect();x.s.style.visibility='visible';x.f.remove();x.f=null});digs.forEach(x=>{x.s.style.transform='none';x.s.style.visibility='visible'})}
+function reset(){if(fallen){rise();setTimeout(()=>{digs.forEach(x=>{if(x.f){x.f.remove();x.f=null}x.s.style.visibility='visible'})},1100)}else settle()}
 function goHome(){$('home').style.backgroundImage='url('+e.shot+')';$('home').classList.add('on');$('app').classList.add('out')}
 function run(v){state='wait';const s=steps[step];if(s.ind)flash(s.indDur);
- setTimeout(()=>{if(s.type==='fall'){if(fallen)rise();else fall()}else add(s,v);
+ setTimeout(()=>{if(s.type==='fall')fall();else if(s.type==='reset')reset();else add(s,v);
   step++;if(step<steps.length)state='armed';else finish()},((s.ind?s.indDur:0)+s.delay)*1000)}
-function finish(){queue=[];if(fallen)queue.push(rise);if(digs.some(x=>x.f))queue.push(settle);
- if(e.home&&e.shot)queue.push(goHome);if(e.sleep)queue.push(()=>$('black').classList.add('on'));
+function finish(){queue=[];
+ if(e.home&&e.shot)queue.push(goHome);
+ if(e.sleep)queue.push(()=>$('black').classList.add('on'));
  state=queue.length?'after':'done'}
 function next(){const f=queue.shift();if(f)f();if(!queue.length)state='done'}
 const zone=v=>v.clientX>innerWidth*.75&&v.clientY>innerHeight*.88;
