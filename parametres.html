@@ -19,21 +19,25 @@ sl.value=d.active;let steps=[];
 const row=(s,i)=>`<div class="step"><b>Étape ${i+1}</b>
 <label>Type <select class="ty"><option value="digit">Chiffre</option><option value="fall">Chute des chiffres</option><option value="restore">Remise en place</option><option value="home">Écran d'accueil</option><option value="sleep">Veille</option></select></label>
 <label class="r-digit">Apparition <select class="ap"><option value="direct">Directement</option><option value="touch">Là où j'appuie</option><option value="slide">Glisse de la gauche</option></select></label>
+<label class="r-tilt">Inclinaison <select class="tl"><option value="0">Droit</option><option value="8">Légèrement penché</option><option value="22">Très penché</option></select></label>
+<label class="r-dur">Durée remise en place (s) <input type="number" class="du" step="0.5" min="0.5" style="width:70px"></label>
 <div class="r-home"><label>Animation <input type="checkbox" class="an"></label><label>Capture accueil <input type="file" class="sh" accept="image/*" style="width:150px"></label><small class="shm"></small></div>
 <label>Déclencheur <select class="tr"><option value="tap">Appui</option><option value="long">Appui long</option></select></label>
 <label>Indicateur <input type="checkbox" class="in"></label>
 <label>Durée indicateur (s) <input type="number" class="id" step="0.1" min="0" style="width:70px"></label>
 <label>Délai action (s) <input type="number" class="de" step="0.1" min="0" style="width:70px"></label>
 <button class="btn alt rm">Supprimer</button></div>`;
-function vis(r){const t=r.querySelector('.ty').value;r.querySelector('.r-digit').style.display=t==='digit'?'':'none';r.querySelector('.r-home').style.display=t==='home'?'':'none'}
-function render(){box.innerHTML=steps.map(row).join('');[...box.children].forEach((r,i)=>{const s=steps[i],q=c=>r.querySelector(c);q('.ty').value=s.type;q('.ap').value=s.appear;q('.tr').value=s.trig;q('.in').checked=s.ind;q('.id').value=s.indDur;q('.de').value=s.delay;q('.an').checked=s.anim;q('.shm').textContent=s.shot?'Capture ok':'Aucune capture';vis(r)})}
-function read(){return [...box.children].map((r,i)=>{const q=c=>r.querySelector(c);return{type:q('.ty').value,appear:q('.ap').value,trig:q('.tr').value,ind:q('.in').checked,indDur:+q('.id').value||0,delay:+q('.de').value||0,anim:q('.an').checked,shot:(steps[i]&&steps[i].shot)||''}})}
+function vis(r){const t=r.querySelector('.ty').value,a=r.querySelector('.ap').value,sh=(c,v)=>r.querySelector(c).style.display=v?'':'none';
+ sh('.r-digit',t==='digit');sh('.r-tilt',t==='digit'&&a==='touch');sh('.r-home',t==='home');sh('.r-dur',t==='restore')}
+function render(){box.innerHTML=steps.map(row).join('');[...box.children].forEach((r,i)=>{const s=steps[i],q=c=>r.querySelector(c);
+ q('.ty').value=s.type;q('.ap').value=s.appear;q('.tl').value=s.tilt||0;q('.du').value=s.dur||3;q('.tr').value=s.trig;q('.in').checked=s.ind;q('.id').value=s.indDur;q('.de').value=s.delay;q('.an').checked=s.anim;q('.shm').textContent=s.shot?'Capture ok':'Aucune capture';vis(r)})}
+function read(){return [...box.children].map((r,i)=>{const q=c=>r.querySelector(c);return{type:q('.ty').value,appear:q('.ap').value,tilt:+q('.tl').value||0,dur:+q('.du').value||3,trig:q('.tr').value,ind:q('.in').checked,indDur:+q('.id').value||0,delay:+q('.de').value||0,anim:q('.an').checked,shot:(steps[i]&&steps[i].shot)||''}})}
 function fill(){const e=d.slots[+sl.value]||DEF_EFFECT();$('name').value=e.name;steps=JSON.parse(JSON.stringify(e.steps));render()}
 sl.onchange=fill;
 $('add').onclick=()=>{steps=read();steps.push(DEF_STEP());render()};
 box.onclick=ev=>{if(!ev.target.classList.contains('rm'))return;const i=[...box.children].indexOf(ev.target.parentNode);steps=read();steps.splice(i,1);render()};
 box.onchange=ev=>{const r=ev.target.closest('.step'),i=[...box.children].indexOf(r);
- if(ev.target.classList.contains('ty'))vis(r);
+ if(ev.target.classList.contains('ty')||ev.target.classList.contains('ap'))vis(r);
  if(ev.target.classList.contains('sh')){const f=ev.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const w=Math.min(720,img.width),h=img.height*w/img.width,c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);steps=read();steps[i].shot=c.toDataURL('image/jpeg',.7);r.querySelector('.shm').textContent='Capture ok'};img.src=URL.createObjectURL(f)}};
 $('save').onclick=()=>{d.g={hide:$('hide').checked};const i=+sl.value;steps=read();if(!steps.length)steps=[DEF_STEP()];
 d.slots[i]={name:$('name').value||'Effet '+(i+1),steps:steps};d.active=i;sl.options[i].text=(i+1)+' – '+d.slots[i].name;
