@@ -20,18 +20,20 @@ $('hide').checked=d.g.hide;
 for(let i=0;i<10;i++)sl.add(new Option((i+1)+' – '+(d.slots[i]?d.slots[i].name:'vide'),i));
 sl.value=d.active;let steps=[],shot='';
 const row=(s,i)=>`<div class="step"><b>Étape ${i+1}</b>
-<label>Type <select class="ty"><option value="digit">Chiffre</option><option value="fall">Chute</option></select></label>
-<label>Apparition <select class="ap"><option value="direct">Directement</option><option value="touch">Là où j'appuie</option><option value="slide">Glisse</option></select></label>
+<label>Type <select class="ty"><option value="digit">Chiffre</option><option value="fall">Chute de tous les chiffres</option><option value="reset">Remise en place</option></select></label>
+<label class="apl">Apparition <select class="ap"><option value="direct">Directement</option><option value="touch">Là où j'appuie</option><option value="slide">Glisse</option></select></label>
 <label>Déclencheur <select class="tr"><option value="tap">Appui</option><option value="long">Appui long</option></select></label>
 <label>Indicateur <input type="checkbox" class="in"></label>
 <label>Durée indicateur (s) <input type="number" class="id" step="0.1" min="0" style="width:70px"></label>
 <label>Délai action (s) <input type="number" class="de" step="0.1" min="0" style="width:70px"></label>
 <button class="btn alt rm">Supprimer</button></div>`;
-function render(){box.innerHTML=steps.map(row).join('');[...box.children].forEach((r,i)=>{const s=steps[i],q=c=>r.querySelector(c);q('.ty').value=s.type;q('.ap').value=s.appear;q('.tr').value=s.trig;q('.in').checked=s.ind;q('.id').value=s.indDur;q('.de').value=s.delay})}
+function vis(r){r.querySelector('.apl').style.display=r.querySelector('.ty').value==='digit'?'flex':'none'}
+function render(){box.innerHTML=steps.map(row).join('');[...box.children].forEach((r,i)=>{const s=steps[i],q=c=>r.querySelector(c);q('.ty').value=s.type;q('.ap').value=s.appear;q('.tr').value=s.trig;q('.in').checked=s.ind;q('.id').value=s.indDur;q('.de').value=s.delay;vis(r)})}
 function read(){return [...box.children].map(r=>{const q=c=>r.querySelector(c);return{type:q('.ty').value,appear:q('.ap').value,trig:q('.tr').value,ind:q('.in').checked,indDur:+q('.id').value||0,delay:+q('.de').value||0}})}
 function fill(){const e=d.slots[+sl.value]||DEF_EFFECT();$('name').value=e.name;steps=JSON.parse(JSON.stringify(e.steps));$('home').checked=e.home;$('sleep').checked=e.sleep;shot=e.shot;render()}
 sl.onchange=fill;
 $('add').onclick=()=>{steps=read();steps.push(DEF_STEP());render()};
+box.onchange=ev=>{if(ev.target.classList.contains('ty'))vis(ev.target.closest('.step'))};
 box.onclick=ev=>{if(!ev.target.classList.contains('rm'))return;const i=[...box.children].indexOf(ev.target.parentNode);steps=read();steps.splice(i,1);render()};
 $('shot').onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();img.onload=()=>{const w=Math.min(720,img.width),h=img.height*w/img.width,c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(img,0,0,w,h);shot=c.toDataURL('image/jpeg',.7);$('msg').textContent='Capture ok'};img.src=URL.createObjectURL(f)};
 $('save').onclick=()=>{d.g={hide:$('hide').checked};const i=+sl.value,st=read();if(!st.length)st.push(DEF_STEP());
