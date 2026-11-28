@@ -1,10 +1,10 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Calculette</title><link rel="stylesheet" href="style.css"></head>
-<body class="calc"><div id="app"><div id="disp"><span id="zero" class="dg">0</span></div><div id="keys"></div></div><div id="home"></div><div id="black"></div>
+<body class="calc"><div id="home"></div><div id="app"><div id="disp"><span id="zero" class="dg">0</span></div><div id="keys"></div></div><div id="black"></div>
 <script src="common.js"></script>
 <script>
 const $=i=>document.getElementById(i),d=load(),e=d.slots[d.active]||DEF_EFFECT();
 const steps=e.steps&&e.steps.length?e.steps:[DEF_STEP()],disp=$('disp');
-let sec='',step=0,state='enter',queue=[],digs=[],fallen=false,t0=0,tm=0,ex=0,comma;
+let sec='',step=0,state='enter',digs=[],fallen=false,t0=0,tm=0,ex=0,comma;
 ['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0',',','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.className='k'+('÷×−+='.includes(k)?' op':'AC±%'.includes(k)?' fn':'')+(k==='0'?' z':'');if(k===',')comma=b;$('keys').append(b)});
 document.addEventListener('contextmenu',v=>v.preventDefault());
 function flash(s){comma.textContent='.';setTimeout(()=>comma.textContent=',',s*1000)}
@@ -25,31 +25,28 @@ function add(s,ev){
   x.f=f}
  digs.push(x)}
 function fall(){const H=innerHeight;digs.forEach((x,i)=>{const el=x.f||x.s;el.style.transition='none';el.style.transform='none';const r=el.getBoundingClientRect();void el.offsetWidth;el.style.transition='transform .8s cubic-bezier(.55,0,1,.45) '+(i*.05)+'s';el.style.transform='translateY('+(H-r.bottom-8)+'px) rotate('+((i%2?1:-1)*(5+i*3))+'deg)'});fallen=true}
-function rise(){digs.forEach((x,i)=>{if(x.f)return;x.s.style.transition='transform .9s ease-out '+(i*.1)+'s';x.s.style.transform='none'});
- digs.filter(x=>x.f).forEach(x=>{x.f.style.transition='transform .9s ease-out';x.f.style.transform='none'});fallen=false}
+function rise(){digs.forEach((x,i)=>{const el=x.f||x.s;el.style.transition='transform .9s ease-out '+(i*.1)+'s';el.style.transform='none'});fallen=false}
 function settle(){
  const t=[...digs].reverse().find(x=>x.f);if(!t)return;
- const r=t.s.getBoundingClientRect(),f=t.f;
+ const r=t.s.getBoundingClientRect(),f=t.f,sp=t.s;
  f.style.transition='all .8s ease';f.style.left=r.left+'px';f.style.top=r.top+'px';
- const sp=t.s;t.f=null;setTimeout(()=>{sp.style.visibility='visible';f.remove()},820)}
-function fixAll(){digs.filter(x=>x.f).forEach(x=>{const r=x.s.getBoundingClientRect();x.s.style.visibility='visible';x.f.remove();x.f=null});digs.forEach(x=>{x.s.style.transform='none';x.s.style.visibility='visible'})}
+ t.f=null;setTimeout(()=>{sp.style.visibility='visible';f.remove()},820)}
 function reset(){if(fallen){rise();setTimeout(()=>{digs.forEach(x=>{if(x.f){x.f.remove();x.f=null}x.s.style.visibility='visible'})},1100)}else settle()}
-function goHome(){$('home').style.backgroundImage='url('+e.shot+')';$('home').classList.add('on');$('app').classList.add('out')}
+function goHome(s){const h=$('home');if(s.shot)h.style.backgroundImage='url('+s.shot+')';
+ digs.forEach(x=>{if(x.f)x.f.style.display='none'});
+ h.classList.add('on');
+ if(s.anim!==false){h.classList.add('pop');$('app').classList.add('out')}
+ else $('app').style.display='none'}
+function sleep(){$('black').classList.add('on')}
 function run(v){state='wait';const s=steps[step];if(s.ind)flash(s.indDur);
- setTimeout(()=>{if(s.type==='fall')fall();else if(s.type==='reset')reset();else add(s,v);
-  step++;if(step<steps.length)state='armed';else finish()},((s.ind?s.indDur:0)+s.delay)*1000)}
-function finish(){queue=[];
- if(e.home&&e.shot)queue.push(goHome);
- if(e.sleep)queue.push(()=>$('black').classList.add('on'));
- state=queue.length?'after':'done'}
-function next(){const f=queue.shift();if(f)f();if(!queue.length)state='done'}
+ setTimeout(()=>{if(s.type==='fall')fall();else if(s.type==='reset')reset();else if(s.type==='home')goHome(s);else if(s.type==='sleep')sleep();else add(s,v);
+  step++;state=step<steps.length?'armed':'done'},((s.ind?s.indDur:0)+s.delay)*1000)}
 const zone=v=>v.clientX>innerWidth*.75&&v.clientY>innerHeight*.88;
 document.addEventListener('pointerdown',v=>{clearTimeout(tm);
  if(zone(v)){ex=setTimeout(()=>location.href='index.html',2000);t0=0;return}
  t0=Date.now();if(state==='armed'&&steps[step].trig==='long')tm=setTimeout(()=>{t0=0;run(v)},600)});
 document.addEventListener('pointerup',v=>{clearTimeout(tm);clearTimeout(ex);if(!t0)return;const short=Date.now()-t0<500;t0=0;if(!short)return;
  if(state==='enter'){const b=v.target.closest('button');if(b)press(b.dataset.k)}
- else if(state==='armed'&&steps[step].trig==='tap')run(v);
- else if(state==='after')next()});
+ else if(state==='armed'&&steps[step].trig==='tap')run(v)});
 document.addEventListener('pointercancel',()=>{clearTimeout(tm);clearTimeout(ex)});
 </script></body></html>
