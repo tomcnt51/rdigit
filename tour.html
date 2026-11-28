@@ -4,23 +4,23 @@
 <script>
 const $=i=>document.getElementById(i),d=load(),e=d.slots[d.active]||DEF_EFFECT();
 const steps=e.steps&&e.steps.length?e.steps:[DEF_STEP()],disp=$('disp'),Z=$('zero');
-let sec='',step=0,state='enter',digs=[],fallen=false,t0=0,tm=0,ex=0,comma;
+let sec='',step=0,state='enter',digs=[],fallen=false,t0=0,tm=0,ex=0,comma,used=0;
 const R=(a,b)=>a+Math.random()*(b-a),T=(x,y,a)=>'translate('+x+'px,'+y+'px) rotate('+a+'deg)';
+const N=Math.max(1,steps.filter(s=>s.type==='digit').length),phs=[];
+for(let i=0;i<N;i++){const p=document.createElement('span');p.className='dg ph';p.textContent='0';disp.append(p);phs.push(p)}
+function slot(t){const p=phs[Math.min(used,N-1)];used++;p.textContent=t;return p}
 ['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0',',','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.className='k'+('÷×−+='.includes(k)?' op':'AC±%'.includes(k)?' fn':'')+(k==='0'?' z':'');if(k===',')comma=b;$('keys').append(b)});
 document.addEventListener('contextmenu',v=>v.preventDefault());
 function flash(s){comma.textContent='.';setTimeout(()=>comma.textContent=',',s*1000)}
 function press(k){if(k==='AC'){location.reload();return}
  if(!/^\d$/.test(k))return;sec=k;state='wait';const ind=steps[0].ind;
  if(ind)flash(1);setTimeout(()=>state='armed',ind?1000:0)}
-function place(t,soft){if(!soft&&Z.isConnected)Z.remove();const s=document.createElement('span');s.className='dg';s.textContent=t;disp.append(s);return s}
 function add(s,ev){
  if(s.appear==='touch'){const m=s.tilt||0,a=m?(Math.random()<.5?-1:1)*R(m*.4,m):0,f=document.createElement('span');
   f.className='fl';f.textContent=sec;f.style.left=(ev.clientX-25)+'px';f.style.top=(ev.clientY-40)+'px';f.style.transform=T(0,0,a);
   document.body.append(f);digs.push({f:f,s:null,tr:T(0,0,a)});return}
- const sp=place(sec);
- if(s.appear==='slide'){const w=sp.getBoundingClientRect().width;sp.style.width='0px';void sp.offsetWidth;
-  sp.style.transition='width .5s ease-out';sp.style.width=w+'px';sp.classList.add('slide');
-  setTimeout(()=>{sp.style.width='';sp.style.transition=''},550)}
+ const sp=slot(sec);if(Z.isConnected)Z.remove();sp.classList.remove('ph');
+ if(s.appear==='slide')sp.classList.add('slide');
  digs.push({f:null,s:sp,tr:T(0,0,0)})}
 function fall(){if(fallen)return;const H=innerHeight,W=innerWidth;
  digs.forEach((x,i)=>{const el=x.f||x.s,r=el.getBoundingClientRect(),dx=Math.max(4-r.left,Math.min(W-r.right-4,R(-50,50))),dy=H-r.bottom-4,a=(Math.random()<.5?-1:1)*R(40,150),b=R(20,45),t1=T(dx,dy,a);
@@ -36,17 +36,12 @@ function rise(D){digs.forEach((x,i)=>{const el=x.f||x.s,a=x.tr,b=x.t0||x.tr;x.tr
   el.animate([{transform:a},{transform:b}],{duration:D*1000,delay:i*D*80,easing:'ease-in-out',fill:'backwards'})});
  fallen=false;return D*1000+Math.max(0,digs.length-1)*D*80}
 function settle(D){const L=digs.filter(x=>x.f);if(!L.length)return;
- const zr=Z.isConnected,zw=zr?Z.getBoundingClientRect().width:0;if(zr)Z.remove();
- L.forEach(x=>{x.n=place(x.f.textContent,1);x.n.style.opacity=0});
- L.forEach(x=>{x.r=x.n.getBoundingClientRect()});
- if(zr){disp.prepend(Z);Z.style.width=zw+'px'}
- L.forEach(x=>{x.n.style.width='0px'});void disp.offsetWidth;
- const tw='width '+D+'s ease-in-out',tt='left '+D+'s ease-in-out,top '+D+'s ease-in-out,transform '+D+'s ease-in-out';
- if(zr){Z.style.transition=tw+',opacity '+D+'s';Z.style.width='0px';Z.style.opacity=0;setTimeout(()=>Z.remove(),D*1000+50)}
- L.forEach(x=>{const f=x.f,n=x.n;n.style.transition=tw;n.style.width=x.r.width+'px';
-  f.style.transition=tt;f.style.left=x.r.left+'px';f.style.top=x.r.top+'px';f.style.transform=T(0,0,0);
+ if(Z.isConnected){Z.style.transition='opacity '+D+'s ease-in-out';Z.style.opacity=0;setTimeout(()=>Z.remove(),D*1000+50)}
+ const tt='left '+D+'s ease-in-out,top '+D+'s ease-in-out,transform '+D+'s ease-in-out';
+ L.forEach(x=>{const f=x.f,n=slot(f.textContent),r=n.getBoundingClientRect();
+  f.style.transition=tt;f.style.left=r.left+'px';f.style.top=r.top+'px';f.style.transform=T(0,0,0);
   x.s=n;x.f=null;x.tr=T(0,0,0);x.t0=null;
-  setTimeout(()=>{n.style.opacity=1;n.style.width='';n.style.transition='';f.remove()},D*1000+50)})}
+  setTimeout(()=>{n.classList.remove('ph');f.remove()},D*1000+50)})}
 function goHome(s){const h=$('home');h.style.backgroundImage=s.shot?'url('+s.shot+')':'none';
  document.querySelectorAll('.fl').forEach(f=>f.style.display='none');h.classList.add('on');
  if(s.anim){h.classList.add('pop');$('app').classList.add('out')}else $('app').style.visibility='hidden'}
