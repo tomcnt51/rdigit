@@ -1,34 +1,38 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Calculette</title><link rel="stylesheet" href="style.css"></head>
-<body class="calc"><div id="app"><div id="disp"><span id="zero" class="dg">0</span><span id="sep">,</span></div><div id="keys"></div></div><div id="home"></div><div id="black"></div>
+<body class="calc"><div id="app"><div id="disp"><span id="zero" class="dg">0</span></div><div id="keys"></div></div><div id="home"></div><div id="black"></div>
 <script src="common.js"></script>
 <script>
-const $=i=>document.getElementById(i),d=load(),e=d.slots[d.active]||DEF_EFFECT(),g=d.g;
-const disp=$('disp'),sep=$('sep'),eff=(e.appear==='touch'&&!g.fun)?'direct':e.appear;
-let sec=[],step=0,state='enter',queue=[],floats=[],t0=0,tm=0;
-['÷','×','−','+','=','AC','±','%'];
-['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0',',','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.className='k'+('÷×−+='.includes(k)?' op':'AC±%'.includes(k)?' fn':'')+(k==='0'?' z':'');$('keys').append(b)});
+const $=i=>document.getElementById(i),d=load(),e=d.slots[d.active]||DEF_EFFECT();
+const steps=e.steps&&e.steps.length?e.steps:[DEF_STEP()],disp=$('disp');
+let sec='',step=0,state='enter',queue=[],digs=[],fallen=false,t0=0,tm=0,ex=0,comma;
+['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0',',','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.className='k'+('÷×−+='.includes(k)?' op':'AC±%'.includes(k)?' fn':'')+(k==='0'?' z':'');if(k===',')comma=b;$('keys').append(b)});
 document.addEventListener('contextmenu',v=>v.preventDefault());
-function press(k){if(k==='AC'){if(step===0)location.reload();return}
- if(!/^\d$/.test(k))return;sec.push(k);state='wait';
- if(g.ind){sep.textContent='.';setTimeout(()=>sep.textContent=',',1000)}
- setTimeout(()=>state='armed',(g.ind?1000:0)+g.delay*1000)}
-function trigger(ev){state='busy';const s=document.createElement('span');s.className='dg';s.textContent=sec[step];
- const z=$('zero');if(z)z.remove();disp.insertBefore(s,sep);
- if(eff==='slide')s.classList.add('slide');
- if(eff==='touch'){s.style.opacity=0;const f=document.createElement('span');f.className='fl';f.textContent=sec[step];f.style.left=(ev.clientX-25)+'px';f.style.top=(ev.clientY-40)+'px';document.body.append(f);floats.push([f,s])}
- step++;
- if(step<e.n){state='enter';return}
- queue=[];if(eff==='touch')queue.push(settle);
- if(e.finale.includes('home')&&e.shot)queue.push(goHome);
- if(e.finale.includes('sleep'))queue.push(()=>$('black').classList.add('on'));
- state=queue.length?'after':'done'}
-function settle(){floats.forEach(([f,s])=>{const r=s.getBoundingClientRect();f.style.transition='all .7s ease';f.style.left=r.left+'px';f.style.top=r.top+'px';setTimeout(()=>{s.style.opacity=1;f.remove()},720)});floats=[]}
+function flash(s){comma.textContent='.';setTimeout(()=>comma.textContent=',',s*1000)}
+function press(k){if(k==='AC'){location.reload();return}
+ if(!/^\d$/.test(k))return;sec=k;state='wait';const s=steps[0];
+ if(s.ind)flash(1);setTimeout(()=>state='armed',s.ind?1000:0)}
+function add(s,ev){const z=$('zero');if(z)z.remove();const sp=document.createElement('span');sp.className='dg';sp.textContent=sec;disp.append(sp);const x={s:sp,f:null};
+ if(s.appear==='slide')sp.classList.add('slide');
+ if(s.appear==='touch'){sp.style.opacity=0;const f=document.createElement('span');f.className='fl';f.textContent=sec;f.style.left=(ev.clientX-25)+'px';f.style.top=(ev.clientY-40)+'px';document.body.append(f);x.f=f}
+ digs.push(x)}
+function fall(){const H=innerHeight;digs.forEach((x,i)=>{const el=x.f||x.s,r=el.getBoundingClientRect();el.style.transition='transform .8s cubic-bezier(.55,0,1,.45)';el.style.transform='translateY('+(H-r.bottom-8)+'px) rotate('+((i%2?1:-1)*(5+i*3))+'deg)'});fallen=true}
+function rise(){digs.forEach((x,i)=>{const el=x.f||x.s;el.style.transition='transform .9s ease-out '+(i*.12)+'s';el.style.transform='none'});fallen=false}
+function settle(){digs.filter(x=>x.f).forEach(x=>{const r=x.s.getBoundingClientRect(),f=x.f;f.style.transition='all .7s ease';f.style.left=r.left+'px';f.style.top=r.top+'px';setTimeout(()=>{x.s.style.opacity=1;f.remove()},720);x.f=null})}
 function goHome(){$('home').style.backgroundImage='url('+e.shot+')';$('home').classList.add('on');$('app').classList.add('out')}
+function run(v){state='wait';const s=steps[step];if(s.ind)flash(s.indDur);
+ setTimeout(()=>{if(s.type==='fall'){if(fallen)rise();else fall()}else add(s,v);
+  step++;if(step<steps.length)state='armed';else finish()},((s.ind?s.indDur:0)+s.delay)*1000)}
+function finish(){queue=[];if(fallen)queue.push(rise);if(digs.some(x=>x.f))queue.push(settle);
+ if(e.home&&e.shot)queue.push(goHome);if(e.sleep)queue.push(()=>$('black').classList.add('on'));
+ state=queue.length?'after':'done'}
 function next(){const f=queue.shift();if(f)f();if(!queue.length)state='done'}
-document.addEventListener('pointerdown',v=>{t0=Date.now();clearTimeout(tm);
- if(state==='armed'&&e.trig[step]==='long')tm=setTimeout(()=>{t0=0;trigger(v)},600)});
-document.addEventListener('pointerup',v=>{clearTimeout(tm);if(!t0)return;const short=Date.now()-t0<500;t0=0;if(!short)return;
+const zone=v=>v.clientX>innerWidth*.75&&v.clientY>innerHeight*.88;
+document.addEventListener('pointerdown',v=>{clearTimeout(tm);
+ if(zone(v)){ex=setTimeout(()=>location.href='index.html',2000);t0=0;return}
+ t0=Date.now();if(state==='armed'&&steps[step].trig==='long')tm=setTimeout(()=>{t0=0;run(v)},600)});
+document.addEventListener('pointerup',v=>{clearTimeout(tm);clearTimeout(ex);if(!t0)return;const short=Date.now()-t0<500;t0=0;if(!short)return;
  if(state==='enter'){const b=v.target.closest('button');if(b)press(b.dataset.k)}
- else if(state==='armed'&&e.trig[step]==='tap')trigger(v);
+ else if(state==='armed'&&steps[step].trig==='tap')run(v);
  else if(state==='after')next()});
+document.addEventListener('pointercancel',()=>{clearTimeout(tm);clearTimeout(ex)});
 </script></body></html>
