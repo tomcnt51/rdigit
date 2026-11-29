@@ -1,29 +1,28 @@
 <!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><meta name="theme-color" content="#000000"><link rel="manifest" href="manifest.json"><title>Calculette</title><link rel="stylesheet" href="style.css"></head>
-<body class="calc"><div id="app"><div id="disp"><span id="zero" class="dg">0</span></div><div id="keys"></div></div><div id="home"></div><div id="black"></div>
+<body class="calc"><div id="app"><div id="disp"><span id="zero" class="dg" style="right:24px">0</span></div><div id="keys"></div></div><div id="home"></div><div id="black"></div>
 <script src="common.js"></script>
 <script>
 const $=i=>document.getElementById(i),d=load(),e=d.slots[d.active]||DEF_EFFECT();
 const steps=e.steps&&e.steps.length?e.steps:[DEF_STEP()],disp=$('disp'),Z=$('zero');
-let sec='',step=0,state='enter',digs=[],fallen=false,t0=0,tm=0,ex=0,comma,used=0;
-const R=(a,b)=>a+Math.random()*(b-a),T=(x,y,a)=>'translate('+x+'px,'+y+'px) rotate('+a+'deg)';
-const N=Math.max(1,steps.filter(s=>s.type==='digit').length),phs=[];
-for(let i=0;i<N;i++){const p=document.createElement('span');p.className='dg ph';p.textContent='0';disp.append(p);phs.push(p)}
-function slot(t){const p=phs[Math.min(used,N-1)];used++;p.textContent=t;return p}
+let sec='',step=0,state='enter',digs=[],fallen=false,t0=0,tm=0,ex=0,comma,used=0,ac=0,act=0;
+const W=44.8,R=(a,b)=>a+Math.random()*(b-a),T=(x,y,a)=>'translate('+x+'px,'+y+'px) rotate('+a+'deg)';
 ['AC','±','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0',',','='].forEach(k=>{const b=document.createElement('button');b.textContent=k;b.dataset.k=k;b.className='k'+('÷×−+='.includes(k)?' op':'AC±%'.includes(k)?' fn':'')+(k==='0'?' z':'');if(k===',')comma=b;$('keys').append(b)});
 document.addEventListener('contextmenu',v=>v.preventDefault());
 function flash(s){comma.textContent='.';setTimeout(()=>comma.textContent=',',s*1000)}
-function press(k){if(k==='AC'){location.reload();return}
- if(!/^\d$/.test(k))return;sec=k;state='wait';const ind=steps[0].ind;
+function acTap(){ac++;clearTimeout(act);act=setTimeout(()=>ac=0,1500);
+ if(ac>=3){ac=0;flash(1);setTimeout(()=>location.reload(),1000)}}
+function press(k){if(!/^\d$/.test(k))return;sec=k;state='wait';const ind=steps[0].ind;
  if(ind)flash(1);setTimeout(()=>state='armed',ind?1000:0)}
+function slotEl(t){const p=document.createElement('span');p.className='dg';p.textContent=t;p.style.right=(24+used*W)+'px';used++;disp.append(p);return p}
 function add(s,ev){
  if(s.appear==='touch'){const m=s.tilt||0,a=m?(Math.random()<.5?-1:1)*R(m*.4,m):0,f=document.createElement('span');
   f.className='fl';f.textContent=sec;f.style.left=(ev.clientX-25)+'px';f.style.top=(ev.clientY-40)+'px';f.style.transform=T(0,0,a);
   document.body.append(f);digs.push({f:f,s:null,tr:T(0,0,a)});return}
- const sp=slot(sec);if(Z.isConnected)Z.remove();sp.classList.remove('ph');
+ const sp=slotEl(sec);if(Z.isConnected)Z.remove();
  if(s.appear==='slide')sp.classList.add('slide');
  digs.push({f:null,s:sp,tr:T(0,0,0)})}
-function fall(){if(fallen)return;const H=innerHeight,W=innerWidth;
- digs.forEach((x,i)=>{const el=x.f||x.s,r=el.getBoundingClientRect(),dx=Math.max(4-r.left,Math.min(W-r.right-4,R(-50,50))),dy=H-r.bottom-4,a=(Math.random()<.5?-1:1)*R(40,150),b=R(20,45),t1=T(dx,dy,a);
+function fall(){if(fallen)return;const H=innerHeight,Wd=innerWidth;
+ digs.forEach((x,i)=>{const el=x.f||x.s,r=el.getBoundingClientRect(),dx=Math.max(4-r.left,Math.min(Wd-r.right-4,R(-50,50))),dy=H-r.bottom-4,a=(Math.random()<.5?-1:1)*R(40,150),b=R(20,45),t1=T(dx,dy,a);
   x.t0=x.tr;el.style.transform=t1;
   el.animate([{transform:x.tr,easing:'cubic-bezier(.55,0,1,.45)'},
    {transform:T(dx*.55,dy,a*.6),offset:.62,easing:'ease-out'},
@@ -38,10 +37,10 @@ function rise(D){digs.forEach((x,i)=>{const el=x.f||x.s,a=x.tr,b=x.t0||x.tr;x.tr
 function settle(D){const L=digs.filter(x=>x.f);if(!L.length)return;
  if(Z.isConnected){Z.style.transition='opacity '+D+'s ease-in-out';Z.style.opacity=0;setTimeout(()=>Z.remove(),D*1000+50)}
  const tt='left '+D+'s ease-in-out,top '+D+'s ease-in-out,transform '+D+'s ease-in-out';
- L.forEach(x=>{const f=x.f,n=slot(f.textContent),r=n.getBoundingClientRect();
+ L.forEach(x=>{const f=x.f,n=slotEl(f.textContent);n.style.visibility='hidden';const r=n.getBoundingClientRect();
   f.style.transition=tt;f.style.left=r.left+'px';f.style.top=r.top+'px';f.style.transform=T(0,0,0);
   x.s=n;x.f=null;x.tr=T(0,0,0);x.t0=null;
-  setTimeout(()=>{n.classList.remove('ph');f.remove()},D*1000+50)})}
+  setTimeout(()=>{n.style.visibility='';f.remove()},D*1000+50)})}
 function goHome(s){const h=$('home');h.style.backgroundImage=s.shot?'url('+s.shot+')':'none';
  document.querySelectorAll('.fl').forEach(f=>f.style.display='none');h.classList.add('on');
  if(s.anim){h.classList.add('pop');$('app').classList.add('out')}else $('app').style.visibility='hidden'}
@@ -56,9 +55,12 @@ function run(v){state='wait';const s=steps[step];if(s.ind)flash(s.indDur);
 const zone=v=>v.clientX>innerWidth*.75&&v.clientY>innerHeight*.88;
 document.addEventListener('pointerdown',v=>{clearTimeout(tm);
  if(zone(v)){ex=setTimeout(()=>location.href='index.html',2000);t0=0;return}
- t0=Date.now();if(state==='armed'&&steps[step].trig==='long')tm=setTimeout(()=>{t0=0;run(v)},600)});
+ t0=Date.now();if(v.target.closest('button[data-k="AC"]'))return;
+ if(state==='armed'&&steps[step].trig==='long')tm=setTimeout(()=>{t0=0;run(v)},600)});
 document.addEventListener('pointerup',v=>{clearTimeout(tm);clearTimeout(ex);if(!t0)return;const short=Date.now()-t0<500;t0=0;if(!short)return;
- if(state==='enter'){const b=v.target.closest('button');if(b)press(b.dataset.k)}
+ const b=v.target.closest('button');
+ if(b&&b.dataset.k==='AC'){acTap();return}
+ if(state==='enter'){if(b)press(b.dataset.k)}
  else if(state==='armed'&&steps[step].trig==='tap')run(v)});
 document.addEventListener('pointercancel',()=>{clearTimeout(tm);clearTimeout(ex)});
 </script></body></html>
